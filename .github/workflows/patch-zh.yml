@@ -1,0 +1,42 @@
+name: patch-zh
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Rewrite English UI text to Chinese
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('Grand Luxury Tree v17.6.5 - UI Hints', '豪华圣诞树 v17.6.5')
+          s = s.replace('SYSTEM INITIALIZING', '系统初始化中…')
+          s = s.replace('Merry', '圣诞').replace('Christmas', '快乐')
+          p.write_text(s, encoding='utf-8')
+          print('patched, size =', len(s))
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/deploy-pages.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "zh: 首页文案改为中文"
+          git push
