@@ -1,0 +1,59 @@
+name: add-bgm
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bgm:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check
+        id: check
+        run: |
+          if grep -q "bgm.mp3" index.html; then
+            echo "skip=yes" >> $GITHUB_OUTPUT
+          else
+            echo "skip=no" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Download music
+        if: steps.check.outputs.skip == 'no'
+        run: curl -L --fail --retry 3 -o bgm.mp3 "https://aka.doubaocdn.com/s/sGKGdYiUi3"
+
+      - name: Patch index.html
+        if: steps.check.outputs.skip == 'no'
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          anchor = 'bgmAudio.loop=true;'
+          inject = anchor + "\n        setTimeout(()=>{ try{ if(!bgmAudio.src){ bgmAudio.src='bgm.mp3'; bgmAudio.volume=0.5; const go=()=>{ bgmAudio.play().then(()=>{ isMusicPlaying=true; updatePlayBtnUI(true); }).catch(()=>{}); }; document.body.addEventListener('pointerdown', go, {once:true}); document.body.addEventListener('touchstart', go, {once:true}); } }catch(e){} }, 2500);"
+          if anchor in s and 'bgm.mp3' not in s:
+              s = s.replace(anchor, inject, 1)
+              p.write_text(s, encoding='utf-8')
+              print('patched ok')
+          else:
+              print('anchor missing or already patched')
+          PY
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/patch-zh.yml
+          git add -A
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "bgm: 内置背景音乐，打开即可播放"
+          git push
