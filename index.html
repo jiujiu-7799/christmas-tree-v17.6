@@ -222,7 +222,8 @@ const DB_NAME = "GrandTreeDB_v17_Clean";
         function loadMusicFromDB(){if(EXPORTED_DATA && EXPORTED_DATA.music) return Promise.resolve(dataURLtoBlob(EXPORTED_DATA.music)); if(!db)return Promise.resolve(null);return new Promise(r=>{db.transaction('music',"readonly").objectStore('music').get('bgm').onsuccess=e=>r(e.target.result?e.target.result.data:null)});}
         function dataURLtoBlob(dataurl) { var arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n); while(n--){ u8arr[n] = bstr.charCodeAt(n); } return new Blob([u8arr], {type:mime}); }
 
-        let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true; let isMusicPlaying=false;
+        let scene, camera, renderer, composer, mainGroup, particleSystem=[], photoMeshGroup=new THREE.Group(), snowInstancedMesh, snowDummy=new THREE.Object3D(), snowData=[], clock=new THREE.Clock(), handLandmarker, videoElement, caneTexture, bgmAudio=new Audio(); bgmAudio.loop=true;
+        setTimeout(()=>{ try{ if(!bgmAudio.src){ bgmAudio.src='bgm.mp3'; bgmAudio.volume=0.5; const go=()=>{ bgmAudio.play().then(()=>{ isMusicPlaying=true; updatePlayBtnUI(true); }).catch(()=>{}); }; document.body.addEventListener('pointerdown', go, {once:true}); document.body.addEventListener('touchstart', go, {once:true}); } }catch(e){} }, 2500); let isMusicPlaying=false;
 
         async function init() {
             if (EXPORTED_DATA) {
